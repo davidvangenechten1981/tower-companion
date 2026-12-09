@@ -137,6 +137,13 @@ async def cmd_digest(ctx: Context, send: bool) -> int:
     return 0
 
 
+async def cmd_backup(ctx: Context) -> int:
+    from companion.jobs import maintenance
+
+    _out(f"Back-up gemaakt: {await maintenance.run_backup(ctx)}")
+    return 0
+
+
 async def cmd_test_notify(ctx: Context) -> int:
     ok = await ctx.notifier.send_test()
     _out("Testmelding verstuurd." if ok else "Testmelding mislukt of meldingen staan uit.")
@@ -173,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     p_dg.add_argument("--send", action="store_true")
     sub.add_parser("hash-password")
     sub.add_parser("test-notify")
+    sub.add_parser("backup")
     args = parser.parse_args(argv)
 
     if args.cmd == "hash-password":
@@ -194,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         "qa": lambda: cmd_qa(ctx, args.csv),
         "digest": lambda: cmd_digest(ctx, args.send),
         "test-notify": lambda: cmd_test_notify(ctx),
+        "backup": lambda: cmd_backup(ctx),
     }
     return int(asyncio.run(runners[args.cmd]()))
 

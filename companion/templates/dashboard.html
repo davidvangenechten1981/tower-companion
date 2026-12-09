@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Overzicht</h1>
+{% if not snap %}<p class="card">Nog geen metingen. Open de <a href="/setup">installatiecontrole</a> om te controleren of alles goed staat.</p>{% endif %}
 <div id="tiles" hx-get="/ui/tiles" hx-trigger="every 30s" hx-swap="innerHTML">
 {% include "_tiles.html" %}
 </div>

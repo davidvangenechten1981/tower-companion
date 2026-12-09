@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>rules.yaml bewerken</h1>
+{% if error %}<p class="err">Niet opgeslagen: {{ error }}</p>{% endif %}
+{% if saved %}<p class="ok">Opgeslagen (de vorige versie staat in rules.yaml.bak).</p>{% endif %}
+<form method="post" action="/retention/edit">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<label for="text">Inhoud</label>
+<textarea id="text" name="text" rows="26" spellcheck="false">{{ text }}</textarea>
+<button>Valideren en opslaan</button></form>
+<p><a href="/retention">Terug naar bewaarregels</a></p>
+{% endblock %}

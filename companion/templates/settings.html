@@ -2,9 +2,17 @@
 {% block content %}
 <h1>Instellingen</h1>
 {% if result %}<pre class="card">{{ result }}</pre>{% endif %}
+<p><a href="/setup">Installatiecontrole</a> · <a href="/security">Beveiliging</a> · <a href="/audit">Auditlog</a> · wachtende meldingen: {{ outbox }}</p>
 <div class="row">
 <form method="post" action="/settings/test-notify"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button>Testmelding sturen</button></form>
 <form method="post" action="/settings/test-connections"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button>Verbindingen testen</button></form>
 </div>
-<section class="card scroll"><table>{% for k, v in config.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table></section>
+<section class="card"><h2>Nu uitvoeren</h2><div class="row">
+{% for key, label in jobs %}<form method="post" action="/jobs/run/{{ key }}"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button>{{ label }}</button></form>{% endfor %}
+</div></section>
+<section class="card"><h2>Back-ups</h2>
+{% if backups %}<ul>{% for b in backups %}<li><a href="/backups/{{ b }}">{{ b }}</a></li>{% endfor %}</ul>
+{% else %}<p class="muted">Nog geen back-ups.</p>{% endif %}
+<p class="muted">Een back-up bevat ook de actiegeschiedenis (met titels als die zijn opgeslagen). Bewaar hem privé.</p></section>
+<section class="card scroll"><table class="filterable"><thead><tr><th>Instelling</th><th>Waarde</th></tr></thead><tbody>{% for k, v in config.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</tbody></table></section>
 {% endblock %}

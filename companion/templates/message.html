@@ -1,2 +1,2 @@
 {% extends "base.html" %}
-{% block content %}<section class="card"><p>{{ message }}</p><p><a href="/retention">Terug</a></p></section>{% endblock %}
+{% block content %}<section class="card"><p>{{ message }}</p><p><a href="{{ back or '/retention' }}">Terug</a></p></section>{% endblock %}

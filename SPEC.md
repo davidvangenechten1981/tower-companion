@@ -120,3 +120,32 @@ Werkwijze per fase: tests eerst, dan code; afsluiten met `pytest -q` + `ruff che
 - Bewaarregels: `dry_run: true` in `rules.yaml` weigert ook `--apply`/UI-uitvoeren; zet eerst `dry_run: false`.
 - Het wekelijkse retentie-rapport slaat alleen tellingen op in `kv` (`retention_counts`), voert nooit uit.
 - Login-rate-limit is per client-IP in geheugen. Achter Docker-bridge zie je mogelijk het bridge-IP; acceptabel voor LAN.
+
+## 12. Uitbreidingsronde (na akkoord "voeg alles toe")
+
+Toegevoegd, allemaal met tests:
+
+| Gebied | Toevoeging |
+|---|---|
+| Betrouwbaarheid | Meldingswachtrij (outbox) met herhaalpogingen; stille uren; bundelen; tweede kanaal met eigen niveau; back-up/export + opruiming; webhook-replay (met ruwe payload); waarschuwing bij stille webhook |
+| Inzicht | Tijd grab→import; grabs/imports per dag; schijf-voorspelling (lineaire trend) met waarschuwing; opslag per studio/tag/rating; duplicaten-QA; SABnzbd en Prowlarr; wekelijkse digest met kiesbare onderdelen |
+| Bewaarregels | Voorwaarden studio, performer, o_counter, resolutie, codec, max. grootte; acties `tag` en `quarantine` (met definitieve stap); `only_when_free_below_gb`; rules.yaml-editor met validatie en .bak; ongedaan maken (unmonitor/tag/quarantine) |
+| Beveiliging | Wachtwoord wijzigen; TOTP-2FA; auditlog; `/metrics` met token; `COOKIE_SECURE` |
+| Gebruik | Licht/donker thema; PWA; filteren/sorteren in tabellen; "Nu uitvoeren"-knoppen; installatiecontrole (`/setup`) |
+
+Bewust niet gebouwd (tegen de privacyregels of buiten scope): koppelingen met Plex/Tautulli/Seerr/Bazarr/Homepage/Discord-bot, aanvragen/ontdekken, speler, automatisch zoeken.
+
+### Extra te verifiëren op Tower
+
+- [ ] `PUT /movie/editor` met `tags` + `applyTags` (`add`/`remove`) en `POST /tag` in Whisparr v3 (voor `tag`/`quarantine`/ongedaan maken).
+- [ ] Stash-velden `studio{name}`, `performers{name}`, `files{width height video_codec size}` (alleen nodig bij de extra voorwaarden en het opslagrapport).
+- [ ] Prowlarr API v1: `/system/status`, `/health`, `/indexerstatus` (`disabledTill`).
+- [ ] SABnzbd `api?mode=queue|version&output=json` (veldnamen `status`, `noofslots`, `paused`).
+- [ ] Of `movie.studioTitle` in `GET /movie` zit (anders wordt de Stash-studio gebruikt).
+- [ ] Of Whisparr's `diskspace` het pad van de rootfolder geeft (anders `DISK_PATH` instellen).
+
+### Beperkingen
+
+- Een geheime TOTP-sleutel staat in de database (achter login, niet versleuteld). Bij verlies: rij `totp_enabled` op `false` zetten of back-up terugzetten.
+- De schijf-voorspelling is een lineaire trend en kan afwijken na grote opruimacties.
+- Webhook-replay werkt alleen voor events met opgeslagen ruwe payload (`STORE_RAW_PAYLOADS=true`).

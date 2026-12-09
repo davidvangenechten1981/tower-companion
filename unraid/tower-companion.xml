@@ -12,7 +12,7 @@
   <Icon></Icon>
   <ExtraParams></ExtraParams>
   <Config Name="Poort" Target="8000" Default="8000" Mode="tcp" Description="Web-UI en webhook" Type="Port" Display="always" Required="true" Mask="false">8000</Config>
-  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/tower-companion" Mode="rw" Description="Database en rules.yaml" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tower-companion</Config>
+  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/tower-companion" Mode="rw" Description="Database, back-ups en rules.yaml" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/tower-companion</Config>
   <Config Name="WHISPARR_URL" Target="WHISPARR_URL" Default="http://192.168.0.213:6969" Mode="" Description="WHISPARR_URL" Type="Variable" Display="always" Required="false" Mask="false">http://192.168.0.213:6969</Config>
   <Config Name="WHISPARR_API_KEY" Target="WHISPARR_API_KEY" Default="" Mode="" Description="WHISPARR_API_KEY" Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="STASH_URL" Target="STASH_URL" Default="http://192.168.0.213:9999" Mode="" Description="STASH_URL" Type="Variable" Display="always" Required="false" Mask="false">http://192.168.0.213:9999</Config>
@@ -30,9 +30,21 @@
   <Config Name="NOTIFY_EVENTS" Target="NOTIFY_EVENTS" Default="Download,Health,ManualInteractionRequired,ApplicationUpdate" Mode="" Description="NOTIFY_EVENTS" Type="Variable" Display="advanced" Required="false" Mask="false">Download,Health,ManualInteractionRequired,ApplicationUpdate</Config>
   <Config Name="NOTIFY_INCLUDE_TITLES" Target="NOTIFY_INCLUDE_TITLES" Default="false" Mode="" Description="NOTIFY_INCLUDE_TITLES" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="ALERT_COOLDOWN_MINUTES" Target="ALERT_COOLDOWN_MINUTES" Default="360" Mode="" Description="ALERT_COOLDOWN_MINUTES" Type="Variable" Display="advanced" Required="false" Mask="false">360</Config>
+  <Config Name="NOTIFY_QUIET_START" Target="NOTIFY_QUIET_START" Default="" Mode="" Description="NOTIFY_QUIET_START" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="NOTIFY_QUIET_END" Target="NOTIFY_QUIET_END" Default="" Mode="" Description="NOTIFY_QUIET_END" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="NOTIFY_BUNDLE_MINUTES" Target="NOTIFY_BUNDLE_MINUTES" Default="0" Mode="" Description="NOTIFY_BUNDLE_MINUTES" Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+  <Config Name="NOTIFY2_TYPE" Target="NOTIFY2_TYPE" Default="none" Mode="" Description="NOTIFY2_TYPE" Type="Variable" Display="advanced" Required="false" Mask="false">none</Config>
+  <Config Name="NOTIFY2_URL" Target="NOTIFY2_URL" Default="" Mode="" Description="NOTIFY2_URL" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="NOTIFY2_TOKEN" Target="NOTIFY2_TOKEN" Default="" Mode="" Description="NOTIFY2_TOKEN" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="NOTIFY2_PUSHOVER_USER" Target="NOTIFY2_PUSHOVER_USER" Default="" Mode="" Description="NOTIFY2_PUSHOVER_USER" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="NOTIFY2_PUSHOVER_TOKEN" Target="NOTIFY2_PUSHOVER_TOKEN" Default="" Mode="" Description="NOTIFY2_PUSHOVER_TOKEN" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="NOTIFY2_MIN_LEVEL" Target="NOTIFY2_MIN_LEVEL" Default="warning" Mode="" Description="NOTIFY2_MIN_LEVEL" Type="Variable" Display="advanced" Required="false" Mask="false">warning</Config>
   <Config Name="COLLECT_INTERVAL_MINUTES" Target="COLLECT_INTERVAL_MINUTES" Default="10" Mode="" Description="COLLECT_INTERVAL_MINUTES" Type="Variable" Display="advanced" Required="false" Mask="false">10</Config>
   <Config Name="DIGEST_ENABLED" Target="DIGEST_ENABLED" Default="true" Mode="" Description="DIGEST_ENABLED" Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
   <Config Name="DIGEST_TIME" Target="DIGEST_TIME" Default="08:30" Mode="" Description="DIGEST_TIME" Type="Variable" Display="advanced" Required="false" Mask="false">08:30</Config>
+  <Config Name="DIGEST_SECTIONS" Target="DIGEST_SECTIONS" Default="imports,upgrades,grabs,queue,missing,cutoff,disk,health,alerts,scenes,no_stashdb,metadata" Mode="" Description="DIGEST_SECTIONS" Type="Variable" Display="advanced" Required="false" Mask="false">imports,upgrades,grabs,queue,missing,cutoff,disk,health,alerts,scenes,no_stashdb,metadata</Config>
+  <Config Name="DIGEST_WEEKLY_ENABLED" Target="DIGEST_WEEKLY_ENABLED" Default="false" Mode="" Description="DIGEST_WEEKLY_ENABLED" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="DIGEST_WEEKLY_DAY" Target="DIGEST_WEEKLY_DAY" Default="mon" Mode="" Description="DIGEST_WEEKLY_DAY" Type="Variable" Display="advanced" Required="false" Mask="false">mon</Config>
   <Config Name="TZ" Target="TZ" Default="Europe/Brussels" Mode="" Description="TZ" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Brussels</Config>
   <Config Name="STUCK_GRAB_HOURS" Target="STUCK_GRAB_HOURS" Default="6" Mode="" Description="STUCK_GRAB_HOURS" Type="Variable" Display="advanced" Required="false" Mask="false">6</Config>
   <Config Name="STUCK_QUEUE_HOURS" Target="STUCK_QUEUE_HOURS" Default="2" Mode="" Description="STUCK_QUEUE_HOURS" Type="Variable" Display="advanced" Required="false" Mask="false">2</Config>
@@ -42,6 +54,14 @@
   <Config Name="METADATA_CHECK_URL" Target="METADATA_CHECK_URL" Default="https://api.whisparr.com/v4/" Mode="" Description="METADATA_CHECK_URL" Type="Variable" Display="always" Required="false" Mask="false">https://api.whisparr.com/v4/</Config>
   <Config Name="METADATA_FAIL_THRESHOLD" Target="METADATA_FAIL_THRESHOLD" Default="3" Mode="" Description="METADATA_FAIL_THRESHOLD" Type="Variable" Display="advanced" Required="false" Mask="false">3</Config>
   <Config Name="SNAPSHOT_RETENTION_DAYS" Target="SNAPSHOT_RETENTION_DAYS" Default="30" Mode="" Description="SNAPSHOT_RETENTION_DAYS" Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
+  <Config Name="WEBHOOK_SILENCE_HOURS" Target="WEBHOOK_SILENCE_HOURS" Default="0" Mode="" Description="WEBHOOK_SILENCE_HOURS" Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+  <Config Name="DISK_FORECAST_DAYS" Target="DISK_FORECAST_DAYS" Default="14" Mode="" Description="DISK_FORECAST_DAYS" Type="Variable" Display="advanced" Required="false" Mask="false">14</Config>
+  <Config Name="EVENT_RETENTION_DAYS" Target="EVENT_RETENTION_DAYS" Default="90" Mode="" Description="EVENT_RETENTION_DAYS" Type="Variable" Display="advanced" Required="false" Mask="false">90</Config>
+  <Config Name="BACKUP_KEEP" Target="BACKUP_KEEP" Default="7" Mode="" Description="BACKUP_KEEP" Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
+  <Config Name="SABNZBD_URL" Target="SABNZBD_URL" Default="" Mode="" Description="SABNZBD_URL" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="SABNZBD_API_KEY" Target="SABNZBD_API_KEY" Default="" Mode="" Description="SABNZBD_API_KEY" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="PROWLARR_URL" Target="PROWLARR_URL" Default="" Mode="" Description="PROWLARR_URL" Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="PROWLARR_API_KEY" Target="PROWLARR_API_KEY" Default="" Mode="" Description="PROWLARR_API_KEY" Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="RULES_FILE" Target="RULES_FILE" Default="/config/rules.yaml" Mode="" Description="RULES_FILE" Type="Variable" Display="advanced" Required="false" Mask="false">/config/rules.yaml</Config>
   <Config Name="RETENTION_MAX_ACTIONS_PER_RUN" Target="RETENTION_MAX_ACTIONS_PER_RUN" Default="25" Mode="" Description="RETENTION_MAX_ACTIONS_PER_RUN" Type="Variable" Display="advanced" Required="false" Mask="false">25</Config>
   <Config Name="STORE_TITLES_IN_ACTIONS" Target="STORE_TITLES_IN_ACTIONS" Default="true" Mode="" Description="STORE_TITLES_IN_ACTIONS" Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
@@ -49,6 +69,8 @@
   <Config Name="UI_PASSWORD_HASH" Target="UI_PASSWORD_HASH" Default="" Mode="" Description="UI_PASSWORD_HASH" Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="SESSION_SECRET" Target="SESSION_SECRET" Default="" Mode="" Description="SESSION_SECRET" Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="SESSION_HOURS" Target="SESSION_HOURS" Default="12" Mode="" Description="SESSION_HOURS" Type="Variable" Display="advanced" Required="false" Mask="false">12</Config>
+  <Config Name="COOKIE_SECURE" Target="COOKIE_SECURE" Default="false" Mode="" Description="COOKIE_SECURE" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="METRICS_TOKEN" Target="METRICS_TOKEN" Default="" Mode="" Description="METRICS_TOKEN" Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="DATA_DIR" Target="DATA_DIR" Default="/config" Mode="" Description="DATA_DIR" Type="Variable" Display="advanced" Required="false" Mask="false">/config</Config>
   <Config Name="LOG_LEVEL" Target="LOG_LEVEL" Default="INFO" Mode="" Description="LOG_LEVEL" Type="Variable" Display="advanced" Required="false" Mask="false">INFO</Config>
 </Container>

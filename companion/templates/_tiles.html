@@ -14,6 +14,16 @@
     <p class="muted">Versie {{ st.version or '–' }} · {{ st.scenes_total if st.scenes_total is not none else '–' }} scènes · {{ st.jobs or 0 }} jobs</p></div>
   <div class="card tile"><h2>Metadata-API</h2>
     <p class="big {{ 'ok' if meta.ok else 'bad' }}">{{ 'Bereikbaar' if meta.ok else 'Onbereikbaar' }}</p></div>
+  {% if sab %}<div class="card tile"><h2>SABnzbd</h2>
+    <p class="big {{ 'ok' if sab.ok else 'bad' }}">{{ 'Online' if sab.ok else 'Onbereikbaar' }}</p>
+    <p class="muted">{{ sab.slots or 0 }} in wachtrij{% if sab.paused %} · gepauzeerd{% endif %}</p></div>{% endif %}
+  {% if prowlarr %}<div class="card tile"><h2>Prowlarr</h2>
+    <p class="big {{ 'ok' if prowlarr.ok else 'bad' }}">{{ 'Online' if prowlarr.ok else 'Onbereikbaar' }}</p>
+    <p class="muted">{{ prowlarr.disabled_indexers or 0 }} indexer(s) uitgeschakeld</p></div>{% endif %}
+  <div class="card tile"><h2>Schijf vol over</h2>
+    <p class="big">{% if forecast.days_left %}{{ forecast.days_left }} dagen{% else %}–{% endif %}</p>
+    <p class="muted">{% if forecast.gb_per_day %}{{ forecast.gb_per_day }} GB per dag{% else %}Nog te weinig gegevens of niet dalend{% endif %}</p></div>
+  {% if outbox %}<div class="card tile"><h2>Meldingswachtrij</h2><p class="big">{{ outbox }}</p><p class="muted">wachten op verzending</p></div>{% endif %}
 </div>
 <div class="grid">
   <div class="card"><h2>Wachtrij (7 dagen)</h2>

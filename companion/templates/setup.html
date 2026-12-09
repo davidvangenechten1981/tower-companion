@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Installatiecontrole</h1>
+{% if failed %}<p class="err">Er zijn problemen. Los de rode punten eerst op.</p>{% else %}<p class="ok">Geen blokkerende problemen gevonden.</p>{% endif %}
+<section class="card scroll"><table><thead><tr><th>Onderdeel</th><th>Status</th><th>Details</th></tr></thead><tbody>
+{% for c in checks %}<tr><td>{{ c.name }}</td>
+<td class="{{ 'ok' if c.status == 'ok' else ('bad' if c.status == 'fail' else 'warn') }}">{{ {'ok':'In orde','warn':'Let op','fail':'Probleem'}[c.status] }}</td><td>{{ c.detail }}</td></tr>{% endfor %}
+</tbody></table></section>
+<p><a href="/setup">Opnieuw controleren</a> · <a href="/settings">Instellingen</a></p>
+{% endblock %}

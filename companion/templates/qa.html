@@ -6,8 +6,8 @@
 {% if report %}{% for key, label in labels.items() %}
 <section class="card"><h2>{{ label }} <span class="muted">({{ report[key]|length }})</span></h2>
 {% if report[key] %}<p><a href="/qa/csv/{{ key }}">Exporteer CSV</a></p>
-<div class="scroll"><table><tr><th>ID</th><th>Titel</th><th>Pad</th></tr>
-{% for r in report[key][:200] %}<tr><td>{{ r.id }}</td><td>{{ r.title }}</td><td>{{ r.path }}</td></tr>{% endfor %}</table></div>
+<div class="scroll"><table class="filterable"><thead><tr><th>ID</th><th>Titel</th><th>Pad</th></tr></thead><tbody>
+{% for r in report[key][:200] %}<tr><td>{{ r.id }}</td><td>{{ r.title }}</td><td>{{ r.path }}</td></tr>{% endfor %}</tbody></table></div>
 {% if report[key]|length > 200 %}<p class="muted">Eerste 200 getoond; de CSV bevat alles.</p>{% endif %}
 {% else %}<p class="muted">Geen verschillen.</p>{% endif %}</section>
 {% endfor %}{% else %}<p class="muted">Nog geen rapport. Kies "Rapport maken".</p>{% endif %}

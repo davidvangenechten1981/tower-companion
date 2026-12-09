@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Companion</title>
+<meta name="theme-color" content="#0f1419">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/theme.js"></script>
 <script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
 </head>
 <body>
 {% if user %}
@@ -14,8 +19,10 @@
   <strong>Companion</strong>
   <nav>
     <a href="/">Overzicht</a><a href="/alerts">Meldingen</a><a href="/events">Events</a>
+    <a href="/stats">Statistiek</a><a href="/storage">Opslag</a>
     <a href="/retention">Bewaarregels</a><a href="/qa">QA</a><a href="/settings">Instellingen</a>
   </nav>
+  <button type="button" class="link" id="theme-toggle" aria-label="Wissel tussen licht en donker thema">Thema</button>
   <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">Uitloggen</button></form>
 </header>
 {% endif %}

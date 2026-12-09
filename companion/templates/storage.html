@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Opslag</h1>
+<p><a class="btn" href="/storage?run=1">Rapport maken</a></p>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+{% if data %}
+{% for kind, label in [('studio','Per studio'),('tag','Per tag'),('rating','Per rating')] %}
+<section class="card"><h2>{{ label }}</h2><div class="scroll"><table class="filterable"><thead><tr><th>Naam</th><th>Items</th><th>GB</th></tr></thead><tbody>
+{% for r in data[kind][:100] %}<tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.gb }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endfor %}
+{% else %}<p class="muted">Nog geen rapport. Kies "Rapport maken".</p>{% endif %}
+{% endblock %}

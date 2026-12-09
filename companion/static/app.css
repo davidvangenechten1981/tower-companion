@@ -1,4 +1,4 @@
-:root{--bg:#0f1419;--panel:#171d25;--line:#273140;--text:#e6e9ee;--muted:#8b96a5;--accent:#60a5fa;--ok:#4ade80;--bad:#f87171}
+:root{color-scheme:dark;--bg:#0f1419;--panel:#171d25;--line:#273140;--text:#e6e9ee;--muted:#8b96a5;--accent:#60a5fa;--ok:#4ade80;--bad:#f87171}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;align-items:center;padding:.75rem 1rem;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -23,3 +23,19 @@ pre{white-space:pre-wrap}
 .chart{width:100%;height:60px}.chart polyline{fill:none;stroke:var(--accent);stroke-width:2}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:600px){main{padding:.75rem}.big{font-size:1.4rem}}
+
+/* Light theme: explicit choice, or system preference when no choice was made */
+:root[data-theme=light]{color-scheme:light;--bg:#f5f7fa;--panel:#ffffff;--line:#d9dee6;--text:#18202b;--muted:#5b6676;--accent:#1d5fd1;--ok:#15803d;--bad:#b91c1c}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme=dark]){color-scheme:light;--bg:#f5f7fa;--panel:#ffffff;--line:#d9dee6;--text:#18202b;--muted:#5b6676;--accent:#1d5fd1;--ok:#15803d;--bad:#b91c1c}
+}
+:root[data-theme=light] button,:root[data-theme=light] .btn{color:#fff}
+@media (prefers-color-scheme: light){:root:not([data-theme=dark]) button,:root:not([data-theme=dark]) .btn{color:#fff}}
+button.link,.link{color:var(--accent)!important}
+.warn{color:#d9a400}
+textarea{width:100%;padding:.6rem;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;font:14px/1.4 ui-monospace,Consolas,monospace}
+code{word-break:break-all;background:var(--bg);padding:.1rem .3rem;border-radius:4px}
+.table-filter{max-width:280px;margin:0 0 .5rem}
+.bars{width:100%;height:auto}.bars rect.grabs{fill:var(--muted)}.bars rect.imports{fill:var(--accent)}
+.dot{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;vertical-align:middle}.dot.grabs{background:var(--muted)}.dot.imports{background:var(--accent)}
+[hidden]{display:none!important}

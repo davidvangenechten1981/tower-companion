@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Auditlog</h1>
+<section class="card scroll"><table class="filterable"><thead><tr><th>Tijd</th><th>Soort</th><th>Detail</th><th>Adres</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.at[:19] }}</td><td>{{ r.kind }}</td><td>{{ r.detail }}</td><td>{{ r.client }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nog niets vastgelegd.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

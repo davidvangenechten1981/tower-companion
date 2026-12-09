@@ -22,7 +22,7 @@ from companion.context import Context
 from companion.jobs import maintenance, retention
 from companion.jobs.registry import JOBS
 from companion.logging import setup_logging
-from companion.routes import ui, webhook
+from companion.routes import api, ui, webhook
 
 log = logging.getLogger(__name__)
 BASE = Path(__file__).parent
@@ -103,6 +103,7 @@ def create_app(
         secret_key=settings.session_secret or "ongeconfigureerd",
         max_age=settings.session_hours * 3600,
         same_site="lax",
+        https_only=settings.cookie_secure,
         session_cookie="companion_session",
     )
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
@@ -116,5 +117,6 @@ def create_app(
         return {"status": "ok"}
 
     app.include_router(webhook.router)
+    app.include_router(api.router)
     app.include_router(ui.router)
     return app

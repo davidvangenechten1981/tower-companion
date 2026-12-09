@@ -25,3 +25,8 @@ Zie `SPEC.md` voor scope, datamodel en fasen. UI/README/meldingen in het Nederla
 - Onzekere API-velden: tolerant lezen met `.get()`, nooit gokken; zet het punt in "Te verifiëren op Tower" in `SPEC.md`.
 - Werk fase per fase: eerst tests, dan code; sluit af met `pytest -q` + `ruff check .`, commit, en stop tot David "volgende fase" zegt.
 - Gebruik context7 voor actuele docs (FastAPI, httpx, APScheduler, Jinja2, pydantic-settings, respx).
+
+## Aanvulling
+- Meldingen lopen via `Notifier` (outbox, stille uren, bundelen); stuur nooit direct via httpx buiten `notify.py`.
+- Nieuwe instelling? Voeg toe aan `Settings`, `.env.example` en draai `python scripts/gen_unraid_template.py` (test bewaakt dit).
+- Nieuwe schrijvende actie? Altijd achter dry-run + bevestiging, loggen in `actions`, en CSRF + audit in de UI.

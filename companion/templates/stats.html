@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Statistiek</h1>
+<div class="grid">
+  <div class="card tile"><h2>Tijd van grab naar import (30 dagen)</h2>
+    <p class="big">{{ summary.median if summary.median is not none else '–' }} u</p>
+    <p class="muted">mediaan · gemiddeld {{ summary.mean if summary.mean is not none else '–' }} u · langzaamst {{ summary.max if summary.max is not none else '–' }} u · {{ summary.count }} import(s)</p></div>
+  <div class="card tile"><h2>Schijf vol over</h2>
+    <p class="big">{% if forecast.days_left %}{{ forecast.days_left }} dagen{% else %}–{% endif %}</p>
+    <p class="muted">{% if forecast.gb_per_day %}{{ forecast.gb_per_day }} GB per dag{% else %}Niet dalend of te weinig gegevens{% endif %}</p></div>
+</div>
+<section class="card"><h2>Grabs en imports per dag (14 dagen)</h2>
+<svg viewBox="0 0 560 120" class="bars" role="img" aria-label="Grabs en imports per dag">
+{% for b in bars %}<rect class="{{ b.kind }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}"/>{% endfor %}
+</svg>
+<p class="muted"><span class="dot grabs"></span> grabs · <span class="dot imports"></span> imports · {{ days[0].day }} t/m {{ days[-1].day }}</p></section>
+<section class="card"><h2>Langzaamste imports</h2>
+{% if slowest %}<div class="scroll"><table><thead><tr><th>Item</th><th>Download</th><th>Uren</th></tr></thead><tbody>
+{% for t in slowest %}<tr><td>{{ t.movie_id or '' }}</td><td>{{ t.download_id or '' }}</td><td>{{ t.hours }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">Nog geen gekoppelde grab/import-paren.</p>{% endif %}</section>
+{% endblock %}

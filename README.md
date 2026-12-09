@@ -6,7 +6,11 @@ Private companion-app naast Whisparr v3 en Stash, bedoeld voor één Unraid-serv
 - **Statuspagina + dagelijkse digest**: wachtrij, ontbrekend, cutoff, schijfruimte, health, Stash, metadata-API.
 - **Ketenwaakhond**: vastgelopen grabs, wachtrij-problemen, imports die niet in Stash staan, health, schijfruimte, uitval metadata-API.
 - **Bewaarregels**: kandidaten om te unmonitoren/verwijderen op basis van Stash-kijkdata (standaard dry-run).
-- **Match-QA**: verschillen tussen Whisparr en Stash, met CSV-export.
+- **Match-QA**: verschillen tussen Whisparr en Stash (incl. duplicaten), met CSV-export.
+- **Statistiek**: tijd van grab naar import, grabs/imports per dag, voorspelling "schijf vol over X dagen", opslag per studio/tag/rating.
+- **Extra bronnen (optioneel)**: SABnzbd en Prowlarr (status, uitgeschakelde indexers).
+- **Betrouwbaar melden**: wachtrij met herhaalpogingen, stille uren, bundelen, een tweede kanaal, wekelijks overzicht.
+- **Beveiliging**: wachtwoord wijzigen, tweestapsverificatie (TOTP), auditlog, optionele `/metrics`.
 
 ## Privacy
 
@@ -47,6 +51,23 @@ Whisparr → *Settings → Connect → + → Webhook*:
 
 Klik *Test*: er verschijnt een `Test`-event onder *Events*.
 
+## Meldingen: extra opties
+
+| Instelling | Werking |
+|---|---|
+| `NOTIFY_QUIET_START` / `NOTIFY_QUIET_END` | Stille uren (bv. `23:00`–`07:00`). Niet-kritieke meldingen wachten tot het einde; `critical` komt altijd door. |
+| `NOTIFY_BUNDLE_MINUTES` | Bundelt niet-kritieke meldingen binnen dit aantal minuten tot één bericht. |
+| `NOTIFY2_*` | Tweede kanaal met een eigen minimumniveau, bv. alleen `critical` naar je gsm. |
+| Wachtrij | Mislukte meldingen worden tot 6 keer opnieuw geprobeerd (met oplopende wachttijd). |
+| `DIGEST_SECTIONS` | Kies de onderdelen van de digest. Extra: `avg_import_time`, `forecast`, `sab`, `prowlarr`, of `all`. |
+| `DIGEST_WEEKLY_ENABLED` / `DIGEST_WEEKLY_DAY` | Extra weekoverzicht (7 dagen). |
+
+## Extra waakhondregels
+
+- `WEBHOOK_SILENCE_HOURS` (>0): waarschuwt als er zo lang geen webhook-events binnenkwamen (koppeling in Whisparr stuk?).
+- `DISK_FORECAST_DAYS` (standaard 14): waarschuwt als de vrije ruimte volgens de trend van de laatste 7 dagen binnen zoveel dagen op is.
+- `SABNZBD_URL`/`SABNZBD_API_KEY` en `PROWLARR_URL`/`PROWLARR_API_KEY`: schakelen de extra controles in (onbereikbaar, uitgeschakelde indexers). Leeg = uit.
+
 ## Bewaarregels
 
 Kopieer `rules.example.yaml` naar `/mnt/user/appdata/tower-companion/rules.yaml` en pas aan. Een ongeldig bestand schakelt alleen deze functie uit (met uitleg in de UI).
@@ -55,6 +76,41 @@ Kopieer `rules.example.yaml` naar `/mnt/user/appdata/tower-companion/rules.yaml`
 - Uitvoeren kan pas met `dry_run: false` **en** een bevestiging (UI: vinkje + dialoog; CLI: `--apply --rule "naam"`).
 - Items zonder koppeling met Stash worden overgeslagen; tags in `protect_tags` zijn beschermd.
 - Maximaal `RETENTION_MAX_ACTIONS_PER_RUN` acties per uitvoering; alles wordt vastgelegd onder *Bewaarregels → Geschiedenis*.
+- Je kunt `rules.yaml` bewerken in de UI (*Bewaarregels → rules.yaml bewerken*): het wordt eerst gevalideerd en de vorige versie blijft als `rules.yaml.bak`.
+
+Acties: `unmonitor`, `delete`, `tag` (voegt tag `tag:` toe) en `quarantine`.
+
+**Quarantaine:** een regel met `action: quarantine` zet eerst de tag `quarantine_tag` (standaard `companion-quarantaine`) op het item. Na `quarantine_days` verschijnt het in het rapport voor de definitieve stap (`then: delete` of `unmonitor`), die nog steeds jouw bevestiging nodig heeft. Haal je de tag weg, of voldoet het item niet meer aan de regel (bv. omdat je het bekeken hebt), dan is het gered.
+
+```yaml
+quarantine_tag: "companion-quarantaine"
+rules:
+  - name: "Oud en nooit bekeken"
+    when: { added_older_than_days: 365, play_count_max: 0, studio: "Studio A" }
+    action: quarantine
+    quarantine_days: 14
+    then: delete
+  - name: "Ruim op bij nood"
+    only_when_free_below_gb: 100      # regel is alleen actief als de schijf onder deze drempel zit
+    when: { play_count_max: 0, resolution_height_max: 720 }
+    action: delete
+```
+
+Extra voorwaarden: `studio`, `performer`, `o_counter_max/min`, `resolution_height_max/min`, `video_codec`, `size_gb_max`. Die vragen extra velden bij Stash op; zonder zulke voorwaarden gebruikt de app de lichtere query.
+
+**Ongedaan maken** kan in de geschiedenis voor `unmonitor`, `tag` en `quarantine`. Een verwijderd bestand komt niet terug.
+
+## Beveiliging en toegang
+
+- *Instellingen → Beveiliging*: wachtwoord wijzigen (overschrijft `UI_PASSWORD_HASH`) en tweestapsverificatie met een authenticator-app (TOTP). Bewaar je geheime sleutel goed; raak je hem kwijt, dan kun je via `docker exec -it tower-companion python -c "..."` niet zomaar herstellen. Verwijder in dat geval de rij `totp_enabled` uit de database, of herstel een back-up.
+- *Auditlog*: logins, wijzigingen en uitgevoerde acties.
+- `METRICS_TOKEN`: zet `/metrics` aan (Prometheus-formaat, alleen met `Authorization: Bearer <token>` of `?token=`). Leeg = uit.
+- **HTTPS / Tailscale:** de app praat zelf alleen http. Voor toegang buiten je LAN: installeer Tailscale op Tower en je gsm en open `http://<tailscale-ip>:8000`; of zet een reverse proxy met HTTPS voor de container (niet de gedeelde Nginx Proxy Manager met familiediensten) en zet `COOKIE_SECURE=true`. Open de poort nooit rechtstreeks op je router.
+- Installeerbaar op je gsm als app (PWA) via "Toevoegen aan beginscherm"; er wordt niets gecachet.
+
+## Back-ups en onderhoud
+
+Elke nacht om 03:30 maakt Companion een back-up in `/config/backups` (de laatste `BACKUP_KEEP` blijven bewaard) en ruimt events en opgeloste meldingen ouder dan `EVENT_RETENTION_DAYS` op. Handmatig: *Instellingen → Nu uitvoeren → Back-up maken* of `companion backup`. Terugzetten: stop de container en kopieer de gewenste back-up naar `/config/companion.db`.
 
 ## CLI
 
@@ -67,6 +123,7 @@ Kopieer `rules.example.yaml` naar `/mnt/user/appdata/tower-companion/rules.yaml`
 | `companion digest [--send]` | Toon of stuur de digest |
 | `companion hash-password` | Maakt een wachtwoord-hash |
 | `companion test-notify` | Stuurt een testmelding |
+| `companion backup` | Maakt direct een back-up van de database |
 
 Voorbeeld: `docker exec -it tower-companion companion check`.
 

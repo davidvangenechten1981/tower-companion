@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Beveiliging</h1>
+<section class="card"><h2>Wachtwoord wijzigen</h2>
+<form method="post" action="/security/password">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<label for="current">Huidig wachtwoord</label><input id="current" name="current" type="password" autocomplete="current-password" required>
+<label for="new">Nieuw wachtwoord (minstens 10 tekens)</label><input id="new" name="new" type="password" autocomplete="new-password" minlength="10" required>
+<label for="repeat">Herhaal nieuw wachtwoord</label><input id="repeat" name="repeat" type="password" autocomplete="new-password" required>
+<button>Wachtwoord wijzigen</button></form></section>
+<section class="card"><h2>Tweestapsverificatie (TOTP)</h2>
+{% if enabled %}
+<p class="ok">Ingeschakeld.</p>
+<form method="post" action="/security/totp/disable">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<label for="pw2">Wachtwoord</label><input id="pw2" name="password" type="password" required>
+<label for="c2">Huidige code</label><input id="c2" name="code" inputmode="numeric" maxlength="6" required>
+<button>Uitschakelen</button></form>
+{% else %}
+<p>Voeg dit toe aan een authenticator-app (Google Authenticator, Aegis, 2FAS …):</p>
+<p>Geheime sleutel: <code>{{ pending }}</code></p>
+<p class="muted">Of gebruik deze koppeling: <code>{{ uri }}</code></p>
+<form method="post" action="/security/totp/enable">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<label for="c1">Code uit de app</label><input id="c1" name="code" inputmode="numeric" maxlength="6" required>
+<button>Inschakelen</button></form>
+{% endif %}</section>
+<p><a href="/audit">Auditlog bekijken</a></p>
+{% endblock %}
