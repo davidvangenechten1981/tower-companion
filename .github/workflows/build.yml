@@ -26,10 +26,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image-naam in kleine letters (GHCR eist dat)
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/tower-companion:latest
-            ghcr.io/${{ github.repository_owner }}/tower-companion:${{ github.ref_name }}
+            ghcr.io/${{ env.OWNER }}/tower-companion:latest
+            ghcr.io/${{ env.OWNER }}/tower-companion:${{ github.ref_name }}
