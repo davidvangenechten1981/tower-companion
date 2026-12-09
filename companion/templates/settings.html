@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Instellingen</h1>
+{% if result %}<pre class="card">{{ result }}</pre>{% endif %}
+<div class="row">
+<form method="post" action="/settings/test-notify"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button>Testmelding sturen</button></form>
+<form method="post" action="/settings/test-connections"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button>Verbindingen testen</button></form>
+</div>
+<section class="card scroll"><table>{% for k, v in config.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table></section>
+{% endblock %}

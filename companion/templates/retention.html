@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Bewaarregels</h1>
+{% if error %}<p class="err">{{ error }}</p>{% elif rules %}
+<p>Modus: <strong>{{ 'dry-run (er wordt niets uitgevoerd)' if rules.dry_run else 'uitvoeren toegestaan' }}</strong> · {{ rules.rules|length }} regel(s) · maximaal {{ max_actions }} acties per uitvoering</p>
+<p><a class="btn" href="/retention?run=1">Rapport maken</a></p>
+{% if fetch_error %}<p class="err">{{ fetch_error }}</p>{% endif %}
+{% if report %}
+<p class="muted">Overgeslagen: {{ report.skipped_unlinked }} zonder Stash-koppeling, {{ report.skipped_protected }} beschermd.</p>
+{% for r in rules.rules %}
+<section class="card"><h2>{{ r.name }} <span class="muted">({{ r.action }})</span></h2>
+{% set items = by_rule.get(r.name, []) %}
+{% if items %}
+<form method="post" action="/retention/execute" onsubmit="var n=this.querySelectorAll('input[name=ids]:checked').length; return n>0 && confirm(n+' item(s) uitvoeren: {{ r.action }}. Doorgaan?');">
+<input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="rule" value="{{ r.name }}">
+<div class="scroll"><table><tr><th></th><th>Titel</th><th>GB</th></tr>
+{% for c in items %}<tr><td><input type="checkbox" name="ids" value="{{ c.movie_id }}" aria-label="Selecteer {{ c.movie_id }}"></td><td>{{ c.title }}</td><td>{{ c.size_gb }}</td></tr>{% endfor %}</table></div>
+{% if rules.dry_run %}<p class="muted">dry_run staat aan in rules.yaml: uitvoeren wordt geweigerd.</p>{% endif %}
+<label><input type="checkbox" name="confirm" value="yes"> Ik bevestig deze actie</label>
+<button type="submit">Uitvoeren</button></form>
+{% else %}<p class="muted">Geen kandidaten.</p>{% endif %}</section>
+{% endfor %}{% endif %}
+{% endif %}
+<section class="card"><h2>Geschiedenis</h2>
+{% if history %}<div class="scroll"><table><tr><th>Tijd</th><th>Regel</th><th>Actie</th><th>Item</th><th>Resultaat</th></tr>
+{% for a in history %}<tr><td>{{ a.executed_at[:19] }}</td><td>{{ a.rule }}</td><td>{{ a.action }}</td><td>{{ a.title or a.movie_id }}</td><td>{{ a.result }} ({{ a.http_status }})</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">Nog geen acties uitgevoerd.</p>{% endif %}</section>
+{% endblock %}

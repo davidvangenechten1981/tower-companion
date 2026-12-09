@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Events</h1>
+<form method="get" action="/events" class="inline"><label for="type">Type</label>
+<select id="type" name="type" onchange="this.form.submit()"><option value="">Alle</option>
+{% for t in types %}<option value="{{ t }}" {{ 'selected' if t == selected }}>{{ t }}</option>{% endfor %}</select></form>
+<section class="card scroll"><table><tr><th>Tijd</th><th>Type</th><th>Item</th><th>Download</th><th>StashDB</th><th>Upgrade</th></tr>
+{% for e in events %}<tr><td>{{ e.received_at[:19] }}</td><td>{{ e.event_type }}</td><td>{{ e.movie_id or '' }}</td><td>{{ e.download_id or '' }}</td><td>{{ 'ja' if e.has_stash_id else 'nee' }}</td><td>{{ 'ja' if e.is_upgrade else '' }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">Nog geen events ontvangen.</td></tr>{% endfor %}</table></section>
+{% endblock %}

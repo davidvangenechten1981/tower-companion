@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Meldingen</h1>
+<section class="card"><h2>Open</h2>
+{% if open %}<div class="scroll"><table><tr><th>Sinds</th><th>Niveau</th><th>Melding</th><th></th></tr>
+{% for a in open %}<tr><td>{{ a.first_seen[:16] }}</td><td>{{ a.level }}</td><td>{{ a.message }}{% if a.ignored %} <em>(genegeerd)</em>{% endif %}</td>
+<td>{% if not a.ignored %}<form method="post" action="/alerts/{{ a.id }}/ignore"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button>Negeren</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>{% else %}<p class="muted">Geen open waarschuwingen.</p>{% endif %}</section>
+<section class="card"><h2>Opgelost</h2>
+{% if resolved %}<div class="scroll"><table><tr><th>Opgelost</th><th>Melding</th></tr>
+{% for a in resolved %}<tr><td>{{ a.resolved_at[:16] }}</td><td>{{ a.message }}</td></tr>{% endfor %}</table></div>{% else %}<p class="muted">Nog niets opgelost.</p>{% endif %}</section>
+{% endblock %}

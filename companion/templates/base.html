@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companion</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+{% if user %}
+<header>
+  <strong>Companion</strong>
+  <nav>
+    <a href="/">Overzicht</a><a href="/alerts">Meldingen</a><a href="/events">Events</a>
+    <a href="/retention">Bewaarregels</a><a href="/qa">QA</a><a href="/settings">Instellingen</a>
+  </nav>
+  <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">Uitloggen</button></form>
+</header>
+{% endif %}
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

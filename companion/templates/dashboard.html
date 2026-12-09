@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Overzicht</h1>
+<div id="tiles" hx-get="/ui/tiles" hx-trigger="every 30s" hx-swap="innerHTML">
+{% include "_tiles.html" %}
+</div>
+{% endblock %}

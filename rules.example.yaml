@@ -1,0 +1,15 @@
+dry_run: true              # globale veiligheid; false vereist nog steeds bevestiging in de UI
+schedule: "0 3 * * 0"      # cron: wekelijks rapport (alleen dry-run, voert nooit zelf uit)
+protect_tags: ["bewaren"]  # Whisparr-tags die nooit geraakt worden
+rules:
+  - name: "Niet bekeken na 180 dagen"
+    when:
+      added_older_than_days: 180
+      play_count_max: 0
+    action: unmonitor
+  - name: "Lage rating"
+    when:
+      rating_max: 20          # Stash rating100 (0-100)
+      added_older_than_days: 30
+    action: delete
+    add_import_exclusion: true

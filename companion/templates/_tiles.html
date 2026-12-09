@@ -1,0 +1,24 @@
+<div class="grid">
+  <div class="card tile"><h2>Whisparr</h2>
+    <p class="big {{ 'ok' if w.ok else 'bad' }}">{{ 'Online' if w.ok else 'Onbereikbaar' }}</p>
+    <p class="muted">Versie {{ w.version or '–' }}</p></div>
+  <div class="card tile"><h2>Wachtrij</h2><p class="big">{{ w.queue_total if w.queue_total is not none else '–' }}</p>
+    <p class="muted">{{ w.queue_problems|length if w.queue_problems else 0 }} met probleem</p></div>
+  <div class="card tile"><h2>Ontbrekend</h2><p class="big">{{ w.missing if w.missing is not none else '–' }}</p></div>
+  <div class="card tile"><h2>Cutoff</h2><p class="big">{{ w.cutoff if w.cutoff is not none else '–' }}</p></div>
+  <div class="card tile"><h2>Vrije ruimte</h2><p class="big">{{ w.free_gb if w.free_gb is not none else '–' }} GB</p></div>
+  <div class="card tile"><h2>Health</h2><p class="big">{{ w.health|length if w.health else 0 }}</p>
+    <p class="muted">{{ open_alerts }} open waarschuwing(en)</p></div>
+  <div class="card tile"><h2>Stash</h2>
+    <p class="big {{ 'ok' if st.ok else 'bad' }}">{{ 'Online' if st.ok else 'Onbereikbaar' }}</p>
+    <p class="muted">Versie {{ st.version or '–' }} · {{ st.scenes_total if st.scenes_total is not none else '–' }} scènes · {{ st.jobs or 0 }} jobs</p></div>
+  <div class="card tile"><h2>Metadata-API</h2>
+    <p class="big {{ 'ok' if meta.ok else 'bad' }}">{{ 'Bereikbaar' if meta.ok else 'Onbereikbaar' }}</p></div>
+</div>
+<div class="grid">
+  <div class="card"><h2>Wachtrij (7 dagen)</h2>
+    {% if queue_chart %}<svg viewBox="0 0 300 60" class="chart" role="img" aria-label="Wachtrij over 7 dagen"><polyline points="{{ queue_chart }}"/></svg>{% else %}<p class="muted">Nog te weinig gegevens.</p>{% endif %}</div>
+  <div class="card"><h2>Vrije ruimte (7 dagen)</h2>
+    {% if disk_chart %}<svg viewBox="0 0 300 60" class="chart" role="img" aria-label="Vrije ruimte over 7 dagen"><polyline points="{{ disk_chart }}"/></svg>{% else %}<p class="muted">Nog te weinig gegevens.</p>{% endif %}</div>
+</div>
+<p class="muted">Laatste meting: {{ snap.taken_at or 'nog geen' }}</p>

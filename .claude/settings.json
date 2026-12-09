@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/companion.db)",
+      "Bash(cat *.env*)",
+      "Bash(type *.env*)",
+      "Bash(curl *192.168.0.213*)",
+      "Bash(wget *192.168.0.213*)"
+    ],
+    "allow": [
+      "Read(./.env.example)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".venv/Scripts/python -m pytest -q && .venv/Scripts/python -m ruff check ."
+          }
+        ]
+      }
+    ]
+  }
+}
