@@ -95,3 +95,39 @@ class WhisparrClient:
             backoff=self._backoff,
         )
         return resp.status_code
+
+    async def monitor(self, movie_ids: list[int]) -> int:
+        """WRITE call (undo of unmonitor)."""
+        resp = await request_with_retry(
+            "PUT",
+            f"{self.base}/movie/editor",
+            headers=self._headers,
+            json={"movieIds": movie_ids, "monitored": True},
+            backoff=self._backoff,
+        )
+        return resp.status_code
+
+    async def ensure_tag(self, label: str) -> int:
+        """WRITE call when the tag does not exist yet. Returns the tag id."""
+        for tag in await self.tags():
+            if str(tag.get("label", "")).lower() == label.lower():
+                return int(tag["id"])
+        created = await self._req("POST", "/tag", json={"label": label})
+        return int((created or {})["id"])
+
+    async def find_tag(self, label: str) -> int | None:
+        for tag in await self.tags():
+            if str(tag.get("label", "")).lower() == label.lower():
+                return int(tag["id"])
+        return None
+
+    async def apply_tag(self, movie_ids: list[int], tag_id: int, add: bool = True) -> int:
+        """WRITE call: add or remove one tag on many items."""
+        resp = await request_with_retry(
+            "PUT",
+            f"{self.base}/movie/editor",
+            headers=self._headers,
+            json={"movieIds": movie_ids, "tags": [tag_id], "applyTags": "add" if add else "remove"},
+            backoff=self._backoff,
+        )
+        return resp.status_code

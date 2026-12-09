@@ -8,6 +8,7 @@ from typing import Any
 
 from companion.context import Context
 from companion.db import iso, parse_iso, utcnow
+from companion.jobs.insights import forecast_disk
 from companion.linking import map_path, movie_file_path
 
 log = logging.getLogger(__name__)
@@ -131,9 +132,57 @@ async def run_watchdog(ctx: Context) -> Active:
             managed.discard("not_in_stash")
             log.warning("stash-lag controle mislukt: %s", type(exc).__name__)
 
+    _extra_checks(ctx, snap, active, managed, now)
     await ctx.alerts.reconcile(active, managed)
     await _version_changes(ctx, w, st)
     return active
+
+
+def _extra_checks(ctx: Context, snap: dict[str, Any], active: Active, managed: set[str], now: Any) -> None:
+    s, db = ctx.settings, ctx.db
+    # Silent webhook: Whisparr stopped sending events (connection may be broken).
+    managed.add("webhook_silent")
+    if s.webhook_silence_hours > 0:
+        last = db.last_event_time()
+        if last is not None and now - last > timedelta(hours=s.webhook_silence_hours):
+            _add(
+                active,
+                "webhook_silent",
+                "warning",
+                "webhook",
+                f"Er kwamen al {s.webhook_silence_hours:g} uur geen webhook-events binnen",
+            )
+    # Disk forecast.
+    managed.add("disk_forecast")
+    if s.disk_forecast_days > 0:
+        fc = forecast_disk(db.snapshots_since(now - timedelta(days=7)))
+        if fc["days_left"] is not None and fc["days_left"] < s.disk_forecast_days:
+            _add(
+                active,
+                "disk_forecast",
+                "warning",
+                "root",
+                f"Schijf loopt naar verwachting vol over {fc['days_left']:g} dagen",
+            )
+    # SABnzbd and Prowlarr (only when configured).
+    for name, label, type_ in (("sab", "SABnzbd", "sab_down"), ("prowlarr", "Prowlarr", "prowlarr_down")):
+        if name in snap:
+            managed.add(type_)
+            if int(db.kv_get(f"fail_{name}", 0)) >= 3:
+                _add(active, type_, "critical", name, f"{label} is onbereikbaar (3 mislukte controles)")
+    pr = snap.get("prowlarr") or {}
+    if pr.get("ok"):
+        managed.add("indexers")
+        disabled = int(pr.get("disabled_indexers") or 0)
+        issues = int(pr.get("health_issues") or 0)
+        if disabled or issues:
+            _add(
+                active,
+                "indexers",
+                "warning",
+                "prowlarr",
+                f"Prowlarr: {disabled} indexer(s) uitgeschakeld, {issues} health-probleem(en)",
+            )
 
 
 async def _version_changes(ctx: Context, w: dict[str, Any], st: dict[str, Any]) -> None:

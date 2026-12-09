@@ -16,6 +16,7 @@ REPORTS = {
     "whisparr_not_in_stash": "Bestanden in Whisparr die niet in Stash staan",
     "stash_not_in_whisparr": "Bestanden in Stash (Whisparr-map) die niet in Whisparr staan",
     "id_mismatch": "Whisparr-stashId en Stash-stash_id verschillen",
+    "duplicate_stash_id": "Duplicaten: zelfde StashDB-ID bij meerdere scènes of items",
 }
 
 
@@ -44,6 +45,30 @@ def build_qa(
             sid = stashdb_id(link.scene)
             if sid and sid != str(m["stashId"]):
                 out["id_mismatch"].append({**row, "whisparr_stash_id": str(m["stashId"]), "stash_id": sid})
+    dup_scenes: dict[str, list[dict[str, Any]]] = {}
+    for sc in scenes:
+        sid = stashdb_id(sc)
+        if sid:
+            dup_scenes.setdefault(sid, []).append(sc)
+    dup_movies: dict[str, list[dict[str, Any]]] = {}
+    for m in movies:
+        if is_scene(m) and m.get("stashId") and m.get("hasFile", bool(m.get("movieFile"))):
+            dup_movies.setdefault(str(m["stashId"]), []).append(m)
+    for sid in sorted(set(dup_scenes) | set(dup_movies)):
+        n_scenes, n_movies = len(dup_scenes.get(sid, [])), len(dup_movies.get(sid, []))
+        if n_scenes > 1 or n_movies > 1:
+            paths = [
+                norm(str((f or {}).get("path", "")))
+                for s in dup_scenes.get(sid, [])
+                for f in s.get("files") or []
+            ]
+            out["duplicate_stash_id"].append(
+                {
+                    "id": sid,
+                    "title": f"{n_scenes} Stash-scène(s), {n_movies} Whisparr-item(s)",
+                    "path": " | ".join(paths)[:300],
+                }
+            )
     prefix = norm(map_stash)
     for sc in scenes:
         if stashdb_id(sc) is None:

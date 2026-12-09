@@ -16,6 +16,16 @@ query($page:Int!,$per:Int!){
   }
 }
 """
+SCENES_QUERY_EXT = """
+query($page:Int!,$per:Int!){
+  findScenes(filter:{page:$page, per_page:$per}){
+    count
+    scenes{ id rating100 play_count o_counter created_at last_played_at
+            studio{ name } performers{ name }
+            files{ path width height video_codec size } stash_ids{ endpoint stash_id } }
+  }
+}
+"""
 _FIELD_RE = re.compile(r'Cannot query field "(\w+)"')
 
 
@@ -61,11 +71,13 @@ class StashClient:
         data = await self._gql("{ findScenes(filter:{per_page:1}){ count } }")
         return int((data.get("findScenes") or {}).get("count", 0))
 
-    async def all_scenes(self, per_page: int = 500) -> list[dict[str, Any]]:
+    async def all_scenes(self, per_page: int = 500, extended: bool = False) -> list[dict[str, Any]]:
         scenes: list[dict[str, Any]] = []
         page = 1
         while True:
-            data = await self._gql(SCENES_QUERY, {"page": page, "per": per_page})
+            data = await self._gql(
+                SCENES_QUERY_EXT if extended else SCENES_QUERY, {"page": page, "per": per_page}
+            )
             block = data.get("findScenes") or {}
             batch = list(block.get("scenes") or [])
             scenes.extend(batch)

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +19,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from companion.auth import LoginLimiter, LoginRequired
 from companion.config import Settings, get_settings
 from companion.context import Context
-from companion.jobs import collector, digest, qa, retention, watchdog
+from companion.jobs import maintenance, retention
+from companion.jobs.registry import JOBS
 from companion.logging import setup_logging
 from companion.routes import ui, webhook
 
@@ -53,28 +55,25 @@ def build_scheduler(ctx: Context) -> AsyncIOScheduler:
     s = ctx.settings
     tz = ZoneInfo(s.tz)
     sched = AsyncIOScheduler(timezone=tz)
-    sched.add_job(
-        _safe("collector", collector.collect, ctx),
-        "interval",
-        minutes=s.collect_interval_minutes,
-        id="collector",
-    )
-    sched.add_job(_safe("watchdog", watchdog.run_watchdog, ctx), "interval", minutes=15, id="watchdog")
+
+    def add(name: str, trigger: object, fn: Callable[[Context], Awaitable[object]] | None = None) -> None:
+        sched.add_job(_safe(name, fn or JOBS[name][1], ctx), trigger, id=name)
+
+    add("collector", IntervalTrigger(minutes=s.collect_interval_minutes, timezone=tz))
+    add("watchdog", IntervalTrigger(minutes=15, timezone=tz))
+    add("outbox", IntervalTrigger(minutes=1, timezone=tz))
     if s.digest_enabled:
         hh, mm = (int(x) for x in s.digest_time.split(":"))
-        sched.add_job(
-            _safe("digest", digest.send_digest, ctx),
-            CronTrigger(hour=hh, minute=mm, timezone=tz),
-            id="digest",
-        )
-    sched.add_job(_safe("qa", qa.run_qa, ctx), CronTrigger(day_of_week="sun", hour=4, timezone=tz), id="qa")
+        add("digest", CronTrigger(hour=hh, minute=mm, timezone=tz))
+        if s.digest_weekly_enabled:
+            add(
+                "weekly_digest", CronTrigger(day_of_week=s.digest_weekly_day, hour=hh, minute=mm, timezone=tz)
+            )
+    add("qa", CronTrigger(day_of_week="sun", hour=4, timezone=tz))
+    add("maintenance", CronTrigger(hour=3, minute=30, timezone=tz), maintenance.run_maintenance)
     rules, _ = retention.load_rules(s.rules_file)
     cron = rules.schedule if rules else "0 3 * * 0"
-    sched.add_job(
-        _safe("retention", _retention_report_job, ctx),
-        CronTrigger.from_crontab(cron, timezone=tz),
-        id="retention",
-    )
+    add("retention", CronTrigger.from_crontab(cron, timezone=tz), _retention_report_job)
     return sched
 
 

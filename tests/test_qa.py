@@ -51,9 +51,18 @@ def test_all_five_reports() -> None:
         "whisparr_not_in_stash": 1,
         "stash_not_in_whisparr": 1,
         "id_mismatch": 1,
+        "duplicate_stash_id": 0,
     }
 
 
 def test_csv_neutralises_formulas() -> None:
     out = to_csv([{"id": "1", "title": "=HYPERLINK(1)", "path": "/a"}])
     assert "'=HYPERLINK(1)" in out and out.splitlines()[0].startswith("id,title,path")
+
+
+def test_duplicates_detected() -> None:
+    movies = [m(1, "dup"), m(2, "dup"), m(3, "solo")]
+    scenes = [s(1, "dup"), s(2, "dup"), s(3, "solo")]
+    rep = build_qa(movies, scenes, "/data/media/whisparr", "/data/whisparr")
+    assert [r["id"] for r in rep["duplicate_stash_id"]] == ["dup"]
+    assert "2 Stash-scène(s), 2 Whisparr-item(s)" in rep["duplicate_stash_id"][0]["title"]

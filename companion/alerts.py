@@ -62,4 +62,9 @@ def _label(type_: str) -> str:
         "metadata": "metadata-API onbereikbaar",
         "whisparr_down": "Whisparr onbereikbaar",
         "stash_down": "Stash onbereikbaar",
+        "webhook_silent": "webhook zwijgt",
+        "disk_forecast": "schijf loopt vol",
+        "sab_down": "SABnzbd onbereikbaar",
+        "prowlarr_down": "Prowlarr onbereikbaar",
+        "indexers": "indexers uitgeschakeld",
     }.get(type_, type_)

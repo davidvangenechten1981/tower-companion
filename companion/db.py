@@ -52,6 +52,34 @@ MIGRATIONS: list[str] = [
     );
     CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     """,
+    """
+    ALTER TABLE actions ADD COLUMN undone INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE actions ADD COLUMN detail TEXT;
+    CREATE TABLE outbox (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        not_before TEXT NOT NULL,
+        channel INTEGER NOT NULL DEFAULT 0,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        level TEXT NOT NULL,
+        event TEXT NOT NULL DEFAULT '',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        bundleable INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE quarantine (
+        movie_id INTEGER PRIMARY KEY,
+        rule TEXT NOT NULL,
+        since TEXT NOT NULL
+    );
+    CREATE TABLE audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        at TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT '',
+        client TEXT NOT NULL DEFAULT ''
+    );
+    """,
 ]
 
 
@@ -265,12 +293,138 @@ class Database:
         title: str | None,
         result: str,
         http_status: int | None,
-    ) -> None:
-        self._exec(
-            "INSERT INTO actions(executed_at,rule,movie_id,action,title,result,http_status) "
-            "VALUES(?,?,?,?,?,?,?)",
-            (iso(utcnow()), rule, movie_id, action, title, result, http_status),
+        detail: str | None = None,
+    ) -> int:
+        return self._exec(
+            "INSERT INTO actions(executed_at,rule,movie_id,action,title,result,http_status,detail) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (iso(utcnow()), rule, movie_id, action, title, result, http_status, detail),
         )
+
+    def get_action(self, action_id: int) -> dict[str, Any] | None:
+        rows = self._all("SELECT * FROM actions WHERE id=?", (action_id,))
+        return dict(rows[0]) if rows else None
+
+    def mark_undone(self, action_id: int) -> None:
+        self._exec("UPDATE actions SET undone=1 WHERE id=?", (action_id,))
 
     def list_actions(self, limit: int = 200) -> list[dict[str, Any]]:
         return [dict(r) for r in self._all("SELECT * FROM actions ORDER BY id DESC LIMIT ?", (limit,))]
+
+    # ---- events (extra queries) ----
+    def events_since(self, since: datetime, types: tuple[str, ...]) -> list[dict[str, Any]]:
+        marks = ",".join("?" for _ in types)
+        rows = self._all(
+            f"SELECT event_type,received_at,movie_id,download_id,is_upgrade FROM events "
+            f"WHERE received_at>=? AND event_type IN ({marks}) ORDER BY received_at",
+            (iso(since), *types),
+        )
+        return [dict(r) for r in rows]
+
+    def last_event_time(self) -> datetime | None:
+        rows = self._all("SELECT MAX(received_at) AS m FROM events")
+        return parse_iso(rows[0]["m"]) if rows else None
+
+    def count_events(self) -> int:
+        return int(self._all("SELECT COUNT(*) AS c FROM events")[0]["c"])
+
+    def get_event(self, event_id: int) -> dict[str, Any] | None:
+        rows = self._all("SELECT * FROM events WHERE id=?", (event_id,))
+        return dict(rows[0]) if rows else None
+
+    def purge_old(self, event_days: int) -> dict[str, int]:
+        cutoff = iso(utcnow() - timedelta(days=event_days))
+        out: dict[str, int] = {}
+        for name, sql in (
+            ("events", "DELETE FROM events WHERE received_at<?"),
+            ("alerts", "DELETE FROM alerts WHERE resolved_at IS NOT NULL AND resolved_at<?"),
+            ("audit", "DELETE FROM audit WHERE at<?"),
+        ):
+            with self._lock:
+                cur = self._conn.execute(sql, (cutoff,))
+                self._conn.commit()
+                out[name] = cur.rowcount
+        return out
+
+    # ---- outbox ----
+    def outbox_add(
+        self,
+        channel: int,
+        title: str,
+        message: str,
+        level: str,
+        event: str,
+        not_before: datetime,
+        attempts: int = 0,
+        bundleable: bool = False,
+    ) -> int:
+        return self._exec(
+            "INSERT INTO outbox(created_at,not_before,channel,title,message,level,event,attempts,"
+            "bundleable) VALUES(?,?,?,?,?,?,?,?,?)",
+            (
+                iso(utcnow()),
+                iso(not_before),
+                channel,
+                title,
+                message,
+                level,
+                event,
+                attempts,
+                int(bundleable),
+            ),
+        )
+
+    def outbox_due(self, now: datetime) -> list[dict[str, Any]]:
+        rows = self._all("SELECT * FROM outbox WHERE not_before<=? ORDER BY id", (iso(now),))
+        return [dict(r) for r in rows]
+
+    def outbox_count(self) -> int:
+        return int(self._all("SELECT COUNT(*) AS c FROM outbox")[0]["c"])
+
+    def outbox_delete(self, ids: list[int]) -> None:
+        for i in ids:
+            self._exec("DELETE FROM outbox WHERE id=?", (i,))
+
+    def outbox_retry(self, row_id: int, attempts: int, not_before: datetime) -> None:
+        self._exec(
+            "UPDATE outbox SET attempts=?, not_before=? WHERE id=?",
+            (attempts, iso(not_before), row_id),
+        )
+
+    # ---- quarantine ----
+    def quarantine_set(self, movie_id: int, rule: str, since: datetime | None = None) -> None:
+        self._exec(
+            "INSERT INTO quarantine(movie_id,rule,since) VALUES(?,?,?) "
+            "ON CONFLICT(movie_id) DO UPDATE SET rule=excluded.rule, since=excluded.since",
+            (movie_id, rule, iso(since or utcnow())),
+        )
+
+    def quarantine_all(self) -> dict[int, tuple[str, datetime]]:
+        out: dict[int, tuple[str, datetime]] = {}
+        for r in self._all("SELECT * FROM quarantine"):
+            since = parse_iso(r["since"])
+            if since:
+                out[int(r["movie_id"])] = (r["rule"], since)
+        return out
+
+    def quarantine_remove(self, movie_id: int) -> None:
+        self._exec("DELETE FROM quarantine WHERE movie_id=?", (movie_id,))
+
+    # ---- audit ----
+    def audit_add(self, kind: str, detail: str = "", client: str = "") -> None:
+        self._exec(
+            "INSERT INTO audit(at,kind,detail,client) VALUES(?,?,?,?)",
+            (iso(utcnow()), kind, detail, client),
+        )
+
+    def audit_list(self, limit: int = 300) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._all("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))]
+
+    # ---- backup ----
+    def backup_to(self, dest: str) -> None:
+        target = sqlite3.connect(dest)
+        try:
+            with self._lock:
+                self._conn.backup(target)
+        finally:
+            target.close()

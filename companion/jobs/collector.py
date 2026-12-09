@@ -90,19 +90,65 @@ async def _stash(ctx: Context) -> dict[str, Any]:
     }
 
 
+async def _sab(ctx: Context) -> dict[str, Any]:
+    assert ctx.sab is not None
+    version, queue = await asyncio.gather(ctx.sab.version(), ctx.sab.queue(), return_exceptions=True)
+    if isinstance(queue, BaseException):
+        return {"ok": False}
+    return {
+        "ok": True,
+        "version": None if isinstance(version, BaseException) else version,
+        **queue,
+    }
+
+
+async def _prowlarr(ctx: Context) -> dict[str, Any]:
+    assert ctx.prowlarr is not None
+    version, issues, disabled = await asyncio.gather(
+        ctx.prowlarr.version(),
+        ctx.prowlarr.health_issues(),
+        ctx.prowlarr.disabled_indexers(),
+        return_exceptions=True,
+    )
+    if isinstance(version, BaseException):
+        return {"ok": False}
+    return {
+        "ok": True,
+        "version": version,
+        "health_issues": None if isinstance(issues, BaseException) else issues,
+        "disabled_indexers": None if isinstance(disabled, BaseException) else disabled,
+    }
+
+
 async def collect(ctx: Context) -> dict[str, Any]:
-    w, s, meta_ok = await asyncio.gather(
-        _whisparr(ctx), _stash(ctx), metadata_reachable(ctx.settings.metadata_check_url)
+    async def nothing() -> None:
+        return None
+
+    w, s, meta_ok, sab, prowlarr = await asyncio.gather(
+        _whisparr(ctx),
+        _stash(ctx),
+        metadata_reachable(ctx.settings.metadata_check_url),
+        _sab(ctx) if ctx.sab else nothing(),
+        _prowlarr(ctx) if ctx.prowlarr else nothing(),
     )
     db = ctx.db
-    for name, ok in (("whisparr", w["ok"]), ("stash", s["ok"]), ("metadata", meta_ok)):
+    checks = [("whisparr", w["ok"]), ("stash", s["ok"]), ("metadata", meta_ok)]
+    if sab is not None:
+        checks.append(("sab", sab["ok"]))
+    if prowlarr is not None:
+        checks.append(("prowlarr", prowlarr["ok"]))
+    for name, ok in checks:
         key = f"fail_{name}"
         db.kv_set(key, 0 if ok else int(db.kv_get(key, 0)) + 1)
-    snap = {
+    snap: dict[str, Any] = {
         "whisparr": w,
         "stash": s,
         "metadata": {"ok": meta_ok, "fails": db.kv_get("fail_metadata", 0)},
     }
+    if sab is not None:
+        snap["sab"] = sab
+    if prowlarr is not None:
+        snap["prowlarr"] = prowlarr
     db.add_snapshot(snap)
     db.purge_snapshots(ctx.settings.snapshot_retention_days)
     log.info("snapshot opgeslagen: whisparr=%s stash=%s metadata=%s", w["ok"], s["ok"], meta_ok)
