@@ -97,7 +97,7 @@ Werkwijze per fase: tests eerst, dan code; afsluiten met `pytest -q` + `ruff che
 ## 9. Te verifiëren op Tower (bijhouden)
 
 - [ ] Bestaat `{WHISPARR_URL}/docs` met OpenAPI-spec? → opslaan als `openapi/whisparr-v3.json` (voedt contracttest).
-- [ ] Exacte `itemType`-waarde; zit `stashId` in `GET /movie`?
+- [ ] Exacte `itemType`-waarde; zit `stashId` in `GET /movie`? (Whisparr 3.6.5.1886: `stashId` en alle overige verwachte `/movie`-velden aanwezig; waarde van `itemType` nog niet bevestigd.)
 - [ ] Bestaat `PUT /movie/editor` in v3 en accepteert het `monitored`?
 - [ ] Stash-veldnamen `play_count`, `last_played_at`, `rating100` in jouw versie.
 - [ ] Pad van de Whisparr-bibliotheek in de Stash-container (`PATH_MAP_STASH`).
